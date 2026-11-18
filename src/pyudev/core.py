@@ -150,9 +150,11 @@ class Enumerator:
 
     Before iteration the device list can be filtered by subsystem or by
     property values using :meth:`match_subsystem` and
-    :meth:`match_property`.  Multiple subsystem (property) filters are
-    combined using a logical OR, filters of different types are combined
-    using a logical AND.  The following filter for instance::
+    :meth:`match_property`.  Multiple subsystem filters are combined using
+    a logical OR.  Multiple property filters are also combined using OR,
+    even when they match different property names.  Filters of different
+    types are combined using a logical AND.  The following filter for
+    instance::
 
         devices.match_subsystem('block').match_property(
             'ID_TYPE', 'disk').match_property('DEVTYPE', 'disk')
@@ -160,6 +162,18 @@ class Enumerator:
     means the following::
 
         subsystem == 'block' and (ID_TYPE == 'disk' or DEVTYPE == 'disk')
+
+    In contrast, multiple :meth:`match_attribute` filters on different
+    attributes are combined using AND, and multiple :meth:`match_tag`
+    filters require all the specified tags.  These rules are implemented
+    by libudev; not all filter types combine in the same way.
+
+    To require several property values at once, apply additional conditions
+    in Python::
+
+        devices = context.list_devices(subsystem='usb', BUSNUM='001')
+        devices = [device for device in devices
+                   if device.get('DEVNUM') == '001']
 
     Once added, a filter cannot be removed anymore.  Create a new object
     instead.
@@ -202,6 +216,12 @@ class Enumerator:
           :meth:`match_property()`.  The keyword argument itself is interpreted
           as property name, the value of the keyword argument as the property
           value.
+
+        Property filters are combined using OR, even when their names
+        differ.  For example, ``match(BUSNUM='001', DEVNUM='001')`` matches
+        devices with either property value, rather than requiring both.
+        See :class:`Enumerator` for filter combination rules and an example
+        of requiring multiple property values.
 
         All keyword arguments are optional, calling this method without no
         arguments at all is simply a noop.
