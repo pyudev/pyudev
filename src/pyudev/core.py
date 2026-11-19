@@ -150,9 +150,11 @@ class Enumerator:
 
     Before iteration the device list can be filtered by subsystem or by
     property values using :meth:`match_subsystem` and
-    :meth:`match_property`.  Multiple subsystem filters are combined using
-    a logical OR.  Multiple property filters are also combined using OR,
-    even when they match different property names.  Filters of different
+    :meth:`match_property`.  Multiple positive subsystem filters are combined
+    using a logical OR.  Subsystem exclusions (``nomatch=True``) exclude
+    every specified subsystem, even if a positive filter matches.  Multiple
+    property filters are also combined using OR, even when they match
+    different property names.  Filters of different
     types are combined using a logical AND.  The following filter for
     instance::
 
@@ -175,8 +177,11 @@ class Enumerator:
         devices = [device for device in devices
                    if device.get('DEVNUM') == '001']
 
-    Once added, a filter cannot be removed anymore.  Create a new object
-    instead.
+    Repeated :meth:`match_parent` calls replace the previous parent filter.
+    In libudev 255, multiple :meth:`match_sys_name` filters are combined
+    using OR.  Filter behavior is provided by the installed libudev; check
+    its version when relying on these rules.  To reset all filters, create
+    a new object.
 
     Instances of this class can directly be given as given ``udev_enumerate *``
     to functions wrapped through :mod:`ctypes`.
