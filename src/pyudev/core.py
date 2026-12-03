@@ -150,9 +150,13 @@ class Enumerator:
 
     Before iteration the device list can be filtered by subsystem or by
     property values using :meth:`match_subsystem` and
-    :meth:`match_property`.  Multiple subsystem (property) filters are
-    combined using a logical OR, filters of different types are combined
-    using a logical AND.  The following filter for instance::
+    :meth:`match_property`.  Multiple positive subsystem filters are combined
+    using a logical OR.  Subsystem exclusions (``nomatch=True``) exclude
+    every specified subsystem, even if a positive filter matches.  Multiple
+    property filters are also combined using OR, even when they match
+    different property names.  Filters of different
+    types are combined using a logical AND.  The following filter for
+    instance::
 
         devices.match_subsystem('block').match_property(
             'ID_TYPE', 'disk').match_property('DEVTYPE', 'disk')
@@ -161,8 +165,23 @@ class Enumerator:
 
         subsystem == 'block' and (ID_TYPE == 'disk' or DEVTYPE == 'disk')
 
-    Once added, a filter cannot be removed anymore.  Create a new object
-    instead.
+    In contrast, multiple :meth:`match_attribute` filters on different
+    attributes are combined using AND, and multiple :meth:`match_tag`
+    filters require all the specified tags.  These rules are implemented
+    by libudev; not all filter types combine in the same way.
+
+    To require several property values at once, apply additional conditions
+    in Python::
+
+        devices = context.list_devices(subsystem='usb', BUSNUM='001')
+        devices = [device for device in devices
+                   if device.get('DEVNUM') == '001']
+
+    Repeated :meth:`match_parent` calls replace the previous parent filter.
+    In libudev 255, multiple :meth:`match_sys_name` filters are combined
+    using OR.  Filter behavior is provided by the installed libudev; check
+    its version when relying on these rules.  To reset all filters, create
+    a new object.
 
     Instances of this class can directly be given as given ``udev_enumerate *``
     to functions wrapped through :mod:`ctypes`.
@@ -202,6 +221,12 @@ class Enumerator:
           :meth:`match_property()`.  The keyword argument itself is interpreted
           as property name, the value of the keyword argument as the property
           value.
+
+        Property filters are combined using OR, even when their names
+        differ.  For example, ``match(BUSNUM='001', DEVNUM='001')`` matches
+        devices with either property value, rather than requiring both.
+        See :class:`Enumerator` for filter combination rules and an example
+        of requiring multiple property values.
 
         All keyword arguments are optional, calling this method without no
         arguments at all is simply a noop.

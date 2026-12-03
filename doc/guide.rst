@@ -72,6 +72,17 @@ Device(u'/sys/devices/pci0000:00/0000:00:0d.0/host2/target2:0:0/2:0:0:0/block/sd
 Device(u'/sys/devices/pci0000:00/0000:00:0d.0/host2/target2:0:0/2:0:0:0/block/sda/sda2')
 Device(u'/sys/devices/pci0000:00/0000:00:0d.0/host2/target2:0:0/2:0:0:0/block/sda/sda3')
 
+Multiple device property filters are combined using OR, even if they refer to
+different properties.  For example,
+``context.list_devices(subsystem='usb', BUSNUM='001', DEVNUM='001')`` selects USB
+devices on bus 001 **or** with device number 001.  To require both values,
+filter the second property in Python::
+
+    devices = context.list_devices(subsystem='usb', BUSNUM='001')
+    devices = [device for device in devices if device.get('DEVNUM') == '001']
+
+See :class:`Enumerator` for the rules for combining other filter types.
+
 The choice of the right filters depends on the use case and generally requires
 some knowledge about how udev classifies and categorizes devices.  This is out
 of the scope of this guide.  Poke around in ``/sys/`` to get a feeling for the
