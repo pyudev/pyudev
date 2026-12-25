@@ -26,6 +26,13 @@ Utilities for loading ctypeslib.
 from ctypes import CDLL
 from ctypes.util import find_library
 
+# Bare sonames to try when find_library() cannot locate a library, e.g. on
+# musl systems where it relies on an ldconfig that does not support -p, or
+# in bundled applications whose libraries are not in the ldconfig cache.
+# Passing a bare soname lets the dynamic loader search its usual paths,
+# including LD_LIBRARY_PATH and the executable's rpath.
+_FALLBACK_SONAMES = {"libc": ("libc.so.6",)}
+
 
 def load_ctypes_library(name, signatures, error_checkers):
     """
@@ -45,10 +52,25 @@ def load_ctypes_library(name, signatures, error_checkers):
     :rtype: ctypes.CDLL
     :raises ImportError: if the library is not found
     """
+    candidates = []
     library_name = find_library(name)
-    if not library_name:
+    if library_name:
+        candidates.append(library_name)
+    # Only derive a soname from a plain library name, never from a path.
+    if name.replace("-", "").replace("_", "").isalnum():
+        fallbacks = _FALLBACK_SONAMES.get(name, (f"lib{name}.so.1", f"lib{name}.so"))
+    else:
+        fallbacks = ()
+    candidates.extend(soname for soname in fallbacks if soname not in candidates)
+    lib = None
+    for candidate in candidates:
+        try:
+            lib = CDLL(candidate, use_errno=True)
+        except OSError:
+            continue
+        break
+    if lib is None:
         raise ImportError(f"No library named {name}")
-    lib = CDLL(library_name, use_errno=True)
     # Add function signatures
     for funcname, signature in signatures.items():
         function = getattr(lib, funcname, None)
