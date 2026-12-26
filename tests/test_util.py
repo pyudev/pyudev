@@ -48,6 +48,14 @@ def test_ensure_unicode_string():
     assert _util.ensure_unicode_string(hello) is hello
 
 
+def test_ensure_unicode_string_non_utf8_round_trip():
+    # Kernel property values (e.g. PARTNAME, HID_NAME) are not always
+    # valid in the filesystem encoding; they must not raise and must
+    # round-trip back to the original bytes.
+    raw = b"Donn\xe9es"
+    assert _util.ensure_byte_string(_util.ensure_unicode_string(raw)) == raw
+
+
 def test_ensure_unicode_string_none():
     with pytest.raises(AttributeError):
         _util.ensure_unicode_string(None)

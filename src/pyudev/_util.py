@@ -39,7 +39,7 @@ def ensure_byte_string(value):
     :func:`sys.getfilesystemencoding()`).
     """
     if not isinstance(value, bytes):
-        value = value.encode(sys.getfilesystemencoding())
+        value = value.encode(sys.getfilesystemencoding(), "surrogateescape")
     return value
 
 
@@ -52,7 +52,7 @@ def ensure_unicode_string(value):
     :func:`sys.getfilesystemencoding()`).
     """
     if not isinstance(value, str):
-        value = value.decode(sys.getfilesystemencoding())
+        value = value.decode(sys.getfilesystemencoding(), "surrogateescape")
     return value
 
 
